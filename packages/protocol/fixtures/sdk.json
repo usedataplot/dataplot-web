@@ -1,0 +1,120 @@
+{
+  "$comment": "What every SDK sends for a sequence of calls. Run each scenario on a fresh SDK with empty storage, call `flush`, then compare what reached the server with `expect`, in order. Only the fields listed are compared, and every event must also pass fixtures/events.json. A value of \"$anonymous_id\" or \"$anonymous_id_2\" stands for one ID the SDK made: the same name is the same ID throughout a scenario, and different names are different IDs. \"$absent\" means the field is missing or null. `mutate` sets keys on the properties object the test passed, after the call returns.",
+  "every_event": {
+    "event_id": "a UUID, different for every event, the same on every retry",
+    "timestamp": "when the call was made, RFC 3339 with a zone",
+    "sent_at": "when the batch was sent, RFC 3339 with a zone",
+    "context": {
+      "library": "the SDK's name, such as dataplot-web",
+      "library_version": "its version"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "track before identify is anonymous",
+      "calls": [{ "method": "track", "args": ["page_viewed", { "path": "/" }] }],
+      "expect": [
+        {
+          "event": "page_viewed",
+          "anonymous_id": "$anonymous_id",
+          "user_id": "$absent",
+          "properties": { "path": "/" }
+        }
+      ]
+    },
+    {
+      "name": "identify links the anonymous ID to the user",
+      "calls": [
+        { "method": "track", "args": ["page_viewed"] },
+        { "method": "identify", "args": ["user_1", { "plan": "pro" }] },
+        { "method": "track", "args": ["button_clicked", { "button": "upgrade" }] }
+      ],
+      "expect": [
+        { "event": "page_viewed", "anonymous_id": "$anonymous_id", "user_id": "$absent" },
+        {
+          "event": "$identify",
+          "anonymous_id": "$anonymous_id",
+          "user_id": "user_1",
+          "properties": { "plan": "pro" }
+        },
+        {
+          "event": "button_clicked",
+          "anonymous_id": "$anonymous_id",
+          "user_id": "user_1",
+          "properties": { "button": "upgrade" }
+        }
+      ]
+    },
+    {
+      "name": "group records the group and tags later events",
+      "calls": [
+        { "method": "group", "args": ["acme", { "name": "Acme" }] },
+        { "method": "track", "args": ["report_viewed"] }
+      ],
+      "expect": [
+        {
+          "event": "$group",
+          "anonymous_id": "$anonymous_id",
+          "properties": { "group_id": "acme", "name": "Acme" }
+        },
+        {
+          "event": "report_viewed",
+          "anonymous_id": "$anonymous_id",
+          "context": { "group_id": "acme" }
+        }
+      ]
+    },
+    {
+      "name": "reset forgets the user and starts a new anonymous ID",
+      "calls": [
+        { "method": "identify", "args": ["user_1"] },
+        { "method": "group", "args": ["acme"] },
+        { "method": "reset", "args": [] },
+        { "method": "track", "args": ["page_viewed"] }
+      ],
+      "expect": [
+        { "event": "$identify", "anonymous_id": "$anonymous_id", "user_id": "user_1" },
+        { "event": "$group", "anonymous_id": "$anonymous_id", "user_id": "user_1" },
+        {
+          "event": "page_viewed",
+          "anonymous_id": "$anonymous_id_2",
+          "user_id": "$absent",
+          "context": { "group_id": "$absent" }
+        }
+      ]
+    },
+    {
+      "name": "another user on the same device starts a new anonymous ID",
+      "calls": [
+        { "method": "identify", "args": ["user_1"] },
+        { "method": "identify", "args": ["user_1"] },
+        { "method": "identify", "args": ["user_2"] }
+      ],
+      "expect": [
+        { "event": "$identify", "anonymous_id": "$anonymous_id", "user_id": "user_1" },
+        { "event": "$identify", "anonymous_id": "$anonymous_id", "user_id": "user_1" },
+        { "event": "$identify", "anonymous_id": "$anonymous_id_2", "user_id": "user_2" }
+      ]
+    },
+    {
+      "name": "opting out sends nothing until opting in again",
+      "calls": [
+        { "method": "optOut", "args": [] },
+        { "method": "track", "args": ["page_viewed"] },
+        { "method": "identify", "args": ["user_1"] },
+        { "method": "optIn", "args": [] },
+        { "method": "track", "args": ["button_clicked"] }
+      ],
+      "expect": [
+        { "event": "button_clicked", "anonymous_id": "$anonymous_id", "user_id": "$absent" }
+      ]
+    },
+    {
+      "name": "properties are copied when tracked, not when sent",
+      "calls": [
+        { "method": "track", "args": ["cart_updated", { "items": 1 }], "mutate": { "items": 2 } }
+      ],
+      "expect": [{ "event": "cart_updated", "properties": { "items": 1 } }]
+    }
+  ]
+}

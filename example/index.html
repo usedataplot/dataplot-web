@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>DataPlot example</title>
+    <style>
+      body {
+        font: 16px/1.5 system-ui;
+        max-width: 32rem;
+        margin: 4rem auto;
+        padding: 0 1rem;
+        color-scheme: light dark;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>A small shop</h1>
+    <p>Open the console to see what the SDK does.</p>
+    <button type="button" id="buy">Buy for €49</button>
+    <button type="button" id="sign-in">Sign in</button>
+    <button type="button" id="sign-out">Sign out</button>
+
+    <section id="question" hidden>
+      <p>May we count what you do here, to make the shop better?</p>
+      <button type="button" id="accept">Yes</button>
+      <button type="button" id="decline">No</button>
+    </section>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

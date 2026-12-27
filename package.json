@@ -1,0 +1,57 @@
+{
+  "name": "@usedataplot/web",
+  "version": "0.1.1",
+  "description": "The DataPlot SDK for websites and web apps: product analytics with privacy rules built in.",
+  "keywords": [
+    "analytics",
+    "product-analytics",
+    "events",
+    "consent",
+    "gdpr",
+    "dataplot"
+  ],
+  "homepage": "https://github.com/usedataplot/dataplot-web#readme",
+  "bugs": "https://github.com/usedataplot/dataplot-web/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/usedataplot/dataplot-web.git"
+  },
+  "author": "DataPlot",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun scripts/build-sdk.ts",
+    "example": "bun run build && bun example/index.html",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "tsc --noEmit && bun run --filter './packages/*' typecheck && tsc --noEmit -p example",
+    "test": "vitest run",
+    "check": "bun run lint && bun run build && bun run typecheck && bun run test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/node": "26.6.5",
+    "typescript": "7.0.2",
+    "@dataplot/protocol": "workspace:*",
+    "@dataplot/sdk-core": "workspace:*",
+    "vitest": "5.0.5"
+  },
+  "packageManager": "bun@1.4.0",
+  "workspaces": [
+    "packages/*"
+  ]
+}

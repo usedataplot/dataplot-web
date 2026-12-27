@@ -1,0 +1,119 @@
+{
+  "$comment": "What a data policy leaves of an event. `rules` starts from the preset, with `change` on top. With `code`, the stricter of the two applies. Every implementation must turn `context` and `properties` into `expect`. Shortening IP addresses and looking up places is only done by the ingestion service, and tested there.",
+  "cases": [
+    {
+      "name": "the EU preset keeps the coarse facts only",
+      "preset": "eu",
+      "context": {
+        "library": "dataplot-web",
+        "platform": "web",
+        "group_id": "acme",
+        "country": "DK",
+        "region": "Capital Region",
+        "city": "Copenhagen",
+        "device_type": "desktop",
+        "browser_name": "Firefox",
+        "browser_version": "140.0",
+        "page_path": "/pricing",
+        "page_url": "https://example.com/pricing?email=ada@example.com",
+        "utm_source": "newsletter",
+        "ip": "203.0.113.7",
+        "cpu_cores": 8
+      },
+      "properties": { "plan": "pro" },
+      "expect": {
+        "context": {
+          "library": "dataplot-web",
+          "platform": "web",
+          "group_id": "acme",
+          "country": "DK",
+          "device_type": "desktop",
+          "browser_name": "Firefox",
+          "page_path": "/pricing",
+          "utm_source": "newsletter"
+        },
+        "properties": { "plan": "pro" }
+      }
+    },
+    {
+      "name": "the balanced preset adds the region and versions",
+      "preset": "balanced",
+      "context": {
+        "region": "Capital Region",
+        "city": "Copenhagen",
+        "browser_version": "140.0",
+        "page_title": "Inbox of Ada",
+        "user_agent": "Mozilla/5.0"
+      },
+      "properties": {},
+      "expect": {
+        "context": { "region": "Capital Region", "browser_version": "140.0" },
+        "properties": {}
+      }
+    },
+    {
+      "name": "everything keeps everything",
+      "preset": "everything",
+      "context": {
+        "city": "Copenhagen",
+        "ip": "203.0.113.7",
+        "page_title": "Inbox",
+        "cpu_cores": 8,
+        "touch": false
+      },
+      "properties": { "email": "ada@example.com" },
+      "expect": {
+        "context": {
+          "city": "Copenhagen",
+          "ip": "203.0.113.7",
+          "page_title": "Inbox",
+          "cpu_cores": 8,
+          "touch": false
+        },
+        "properties": { "email": "ada@example.com" }
+      }
+    },
+    {
+      "name": "code can only make it stricter",
+      "preset": "balanced",
+      "code": { "location": "city", "device": "none", "technical": true, "blocked": ["secret"] },
+      "context": { "country": "DK", "city": "Copenhagen", "os_name": "macOS", "cpu_cores": 8 },
+      "properties": { "secret": 1, "open": 2 },
+      "expect": { "context": { "country": "DK" }, "properties": { "open": 2 } }
+    },
+    {
+      "name": "a setting that is off removes its facts",
+      "preset": "everything",
+      "change": { "screen": false, "locale": false, "session": false, "campaign": false },
+      "context": {
+        "screen_width": 1512,
+        "language": "da",
+        "timezone": "Europe/Copenhagen",
+        "session_id": "s",
+        "utm_medium": "email"
+      },
+      "properties": {},
+      "expect": { "context": {}, "properties": {} }
+    },
+    {
+      "name": "blocked names go at any depth and however they are capitalized",
+      "preset": "everything",
+      "change": { "blocked": ["email", "Phone"] },
+      "context": { "platform": "web" },
+      "properties": {
+        "Email": "ada@example.com",
+        "email_count": 3,
+        "id": 9007199254740993,
+        "contacts": [{ "phone": "12345678", "role": "owner" }, "phone"]
+      },
+      "expect": {
+        "context": { "platform": "web" },
+        "properties": {
+          "email_count": 3,
+          "id": 9007199254740993,
+          "contacts": [{ "role": "owner" }, "phone"]
+        }
+      }
+    }
+  ]
+}
